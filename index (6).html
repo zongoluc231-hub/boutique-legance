@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MA BOUTIQUE — Boutique de Mode & Gestion</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement des polices Inter et Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Icônes Lucide via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#faf9f6',
+                            100: '#f3f1ea',
+                            200: '#e6e1d3',
+                            800: '#292524',
+                            900: '#1c1917',
+                            accent: '#b45309'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-brand-50 text-stone-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Notification Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barre de Navigation Supérieure -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-stone-200 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo de la boutique -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('shop')">
+                    <div id="header-shop-initial" class="w-10 h-10 bg-stone-900 text-white rounded-xl flex items-center justify-center font-serif text-xl font-bold shadow-sm">
+                        M
+                    </div>
+                    <div>
+                        <span id="header-shop-name" class="font-serif text-2xl font-bold tracking-tight text-stone-900 block leading-none">MA BOUTIQUE</span>
+                        <span class="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Maison de Mode</span>
+                    </div>
+                </div>
+
+                <!-- Sélecteur de Mode (Boutique Client vs Espace Vendeur) -->
+                <nav class="hidden md:flex items-center bg-stone-100 p-1.5 rounded-2xl border border-stone-200/80">
+                    <button id="nav-shop" onclick="switchTab('shop')" class="px-5 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-stone-900 shadow-sm flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        Vitrine Boutique
+                    </button>
+                    <button id="nav-admin" onclick="requestAdminAccess()" class="px-5 py-2 rounded-xl text-sm font-semibold transition-all text-stone-600 hover:text-stone-900 flex items-center gap-2 cursor-pointer">
+                        <i id="admin-lock-icon" data-lucide="lock" class="w-4 h-4 text-amber-700"></i>
+                        Espace Vendeur
+                        <span id="admin-badge" class="ml-1 px-2 py-0.5 text-xs bg-stone-800 text-white rounded-full">0</span>
+                    </button>
+                </nav>
+
+                <!-- Actions Droite : Panier & Bouton Accès Vendeur -->
+                <div class="flex items-center gap-3">
+                    <button id="quick-publish-btn" onclick="requestAdminAccess(true)" class="hidden sm:flex items-center gap-2 px-4 py-2.5 bg-amber-700 hover:bg-amber-800 text-white text-sm font-medium rounded-xl shadow-sm transition-all cursor-pointer">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Accès Vendeur</span>
+                    </button>
+
+                    <!-- Bouton Panier Client -->
+                    <button onclick="toggleCart()" class="relative p-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl transition-all cursor-pointer" aria-label="Ouvrir le panier">
+                        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                        <span id="cart-count" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-stone-900 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Mobile (Onglets) -->
+            <div class="flex md:hidden pb-3 gap-2">
+                <button id="mobile-nav-shop" onclick="switchTab('shop')" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-stone-900 text-white flex items-center justify-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    Vitrine
+                </button>
+                <button id="mobile-nav-admin" onclick="requestAdminAccess()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-stone-200 text-stone-800 flex items-center justify-center gap-2">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    Espace Vendeur
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ========================================== -->
+        <!-- VUE 1 : VITRINE BOUTIQUE (CÔTÉ CLIENT)     -->
+        <!-- ========================================== -->
+        <section id="view-shop" class="space-y-8">
+            <!-- Bannière Héro -->
+            <div class="relative rounded-3xl overflow-hidden bg-stone-900 text-white p-8 sm:p-12 shadow-lg">
+                <div class="absolute inset-0 opacity-35 bg-[url('https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center"></div>
+                <div class="relative z-10 max-w-2xl space-y-4">
+                    <span class="inline-block px-3 py-1 bg-white/15 backdrop-blur-sm rounded-full text-xs font-semibold uppercase tracking-wider text-amber-200 border border-white/20">
+                        Nouvelle Collection • Pièces Uniques
+                    </span>
+                    <h1 class="font-serif text-3xl sm:text-5xl font-bold leading-tight">
+                        L'art de s'habiller avec caractère.
+                    </h1>
+                    <p class="text-stone-200 text-sm sm:text-base leading-relaxed">
+                        Découvrez notre sélection de vêtements disponibles immédiatement. Chaque pièce affichée est en stock et prête à être commandée.
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <a href="#catalogue" class="px-6 py-3 bg-white text-stone-900 font-semibold text-sm rounded-xl hover:bg-stone-100 transition-all shadow">
+                            Explorer le catalogue
+                        </a>
+                        <button onclick="toggleCart()" class="px-6 py-3 bg-stone-800/80 hover:bg-stone-800 text-white border border-stone-600 font-medium text-sm rounded-xl transition-all cursor-pointer">
+                            Voir mon panier
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barre de Filtres et Recherche -->
+            <div id="catalogue" class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
+                <!-- Filtres par catégorie -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0" id="category-filters">
+                    <button onclick="filterCategory('Toutes')" data-cat="Toutes" class="cat-btn px-4 py-2 rounded-xl text-sm font-semibold bg-stone-900 text-white whitespace-nowrap transition-all">
+                        Toutes les pièces
+                    </button>
+                    <button onclick="filterCategory('Hauts & Chemises')" data-cat="Hauts & Chemises" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap transition-all">
+                        Hauts & Chemises
+                    </button>
+                    <button onclick="filterCategory('Robes & Ensembles')" data-cat="Robes & Ensembles" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap transition-all">
+                        Robes & Ensembles
+                    </button>
+                    <button onclick="filterCategory('Pantalons & Jupes')" data-cat="Pantalons & Jupes" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap transition-all">
+                        Pantalons & Jupes
+                    </button>
+                    <button onclick="filterCategory('Vestes & Manteaux')" data-cat="Vestes & Manteaux" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap transition-all">
+                        Vestes & Manteaux
+                    </button>
+                    <button onclick="filterCategory('Accessoires')" data-cat="Accessoires" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap transition-all">
+                        Accessoires
+                    </button>
+                </div>
+
+                <!-- Barre de recherche -->
+                <div class="relative min-w-[260px]">
+                    <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="renderShop()" placeholder="Rechercher un vêtement, une taille..." class="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white transition-all">
+                </div>
+            </div>
+
+            <!-- Grille des Vêtements en Vente -->
+            <div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Les cartes produits sont injectées dynamiquement ici -->
+            </div>
+
+            <!-- État vide si aucun article ne correspond -->
+            <div id="shop-empty" class="hidden text-center py-16 bg-white rounded-3xl border border-stone-200">
+                <div class="w-16 h-16 bg-stone-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-stone-400">
+                    <i data-lucide="shirt" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-lg font-bold text-stone-900">Aucun vêtement disponible</h3>
+                <p class="text-stone-500 text-sm max-w-md mx-auto mt-1 mb-6">
+                    Aucun article ne correspond à votre recherche ou la collection est en cours de renouvellement.
+                </p>
+                <button onclick="filterCategory('Toutes'); document.getElementById('search-input').value=''; renderShop();" class="px-5 py-2.5 bg-stone-900 text-white text-sm font-semibold rounded-xl hover:bg-stone-800 transition-all cursor-pointer">
+                    Voir tout le catalogue
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VUE 2 : ESPACE VENDEUR (AJOUT / SUPPRESSION)-->
+        <!-- ========================================== -->
+        <section id="view-admin" class="hidden space-y-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-6">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full flex items-center gap-1">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Session Sécurisée
+                        </span>
+                        <span id="sync-status-badge" class="px-2.5 py-0.5 bg-stone-100 text-stone-600 text-xs font-medium rounded-full flex items-center gap-1.5">
+                            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <span id="sync-status-text">Mode Local (Firebase non configuré)</span>
+                        </span>
+                    </div>
+                    <h2 class="font-serif text-3xl font-bold text-stone-900 mt-2">Gestion de votre Boutique</h2>
+                    <p class="text-stone-600 text-sm mt-1">Ajoutez de nouveaux vêtements en ligne ou supprimez-les dès qu'ils ne sont plus disponibles.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openDbModal()" class="px-4 py-2 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        Base de données Firebase
+                    </button>
+                    <button onclick="openSettingsModal()" class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                        Paramètres & Mot de passe
+                    </button>
+                    <button onclick="switchTab('shop')" class="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        Voir la vitrine
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer" title="Verrouiller l'espace vendeur">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        Verrouiller
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Formulaire d'ajout d'article (5 colonnes) -->
+                <div class="lg:col-span-5 bg-white p-6 sm:p-8 rounded-3xl border border-stone-200 shadow-sm">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg text-stone-900">Mettre un article en ligne</h3>
+                            <p class="text-xs text-stone-500">Il apparaîtra immédiatement dans la boutique</p>
+                        </div>
+                    </div>
+
+                    <form id="add-product-form" onsubmit="handleAddProduct(event)" class="space-y-4">
+                        <!-- Nom de l'article -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Nom du vêtement *</label>
+                            <input type="text" id="product-name" required placeholder="Ex: Veste en lin beige oversize" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                        </div>
+
+                        <!-- Prix et Devise -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Prix *</label>
+                                <input type="number" id="product-price" required min="1" step="any" placeholder="Ex: 25000" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Devise</label>
+                                <select id="product-currency" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                                    <option value="FCFA">FCFA (XOF)</option>
+                                    <option value="€">Euro (€)</option>
+                                    <option value="$">Dollar ($)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Catégorie et Taille -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Catégorie *</label>
+                                <select id="product-category" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                                    <option value="Hauts & Chemises">Hauts & Chemises</option>
+                                    <option value="Robes & Ensembles">Robes & Ensembles</option>
+                                    <option value="Pantalons & Jupes">Pantalons & Jupes</option>
+                                    <option value="Vestes & Manteaux">Vestes & Manteaux</option>
+                                    <option value="Accessoires">Accessoires</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Taille(s) *</label>
+                                <input type="text" id="product-size" required placeholder="Ex: M, L ou Unique" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Photo du vêtement (Lien URL ou Fichier local) -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Photo de l'article</label>
+                            <div class="space-y-2">
+                                <input type="url" id="product-image-url" placeholder="Collez un lien d'image (https://...)" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                                
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs text-stone-400">ou</span>
+                                    <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl border border-dashed border-stone-300 transition-all">
+                                        <i data-lucide="upload" class="w-4 h-4"></i>
+                                        <span id="file-label">Choisir une photo sur mon appareil</span>
+                                        <input type="file" id="product-image-file" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Description & Détails</label>
+                            <textarea id="product-desc" rows="2" placeholder="Matière, coupe, état (neuf avec étiquette, etc.)..." class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 bg-stone-900 hover:bg-stone-800 text-white font-semibold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            Publier l'article dans la boutique
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Liste des articles en ligne pour suppression rapide (7 colonnes) -->
+                <div class="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-stone-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="font-bold text-lg text-stone-900">Articles actuellement en vente</h3>
+                            <p class="text-xs text-stone-500">Cliquez sur « Supprimer » lorsqu'un vêtement n'est plus disponible</p>
+                        </div>
+                        <span id="admin-count-text" class="px-3 py-1 bg-stone-100 text-stone-800 text-xs font-bold rounded-full">0 article</span>
+                    </div>
+
+                    <div id="admin-product-list" class="space-y-3">
+                        <!-- Liste générée dynamiquement -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODALE CONFIGURATION BASE DE DONNÉES (FIREBASE) -->
+    <!-- ========================================== -->
+    <div id="db-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeDbModal()" class="absolute inset-0 bg-stone-900/60 backdrop-blur-xs"></div>
+        <div class="relative bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <i data-lucide="flame" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-serif text-lg font-bold text-stone-900">Base de Données Firebase</h4>
+                        <p class="text-[11px] text-stone-500">Synchronisez vos articles sur tous les téléphones</p>
+                    </div>
+                </div>
+                <button onclick="closeDbModal()" class="p-1.5 hover:bg-stone-100 rounded-xl text-stone-500 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-stone-600 leading-relaxed bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80">
+                Dans Firebase (<em>Paramètres du projet &gt; Vos applications</em>), copiez simplement tout le bloc <strong>firebaseConfig = { ... }</strong> et collez-le ci-dessous :
+            </p>
+
+            <form onsubmit="saveDatabaseConfig(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1">Configuration Firebase (firebaseConfig) *</label>
+                    <textarea id="firebase-config-input" rows="7" required placeholder='const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "votre-projet.firebaseapp.com",
+  projectId: "votre-projet",
+  storageBucket: "votre-projet.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};' class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-stone-900"></textarea>
+                </div>
+
+                <div class="flex flex-wrap gap-2.5 pt-2">
+                    <button type="button" onclick="disconnectDatabase()" class="px-3.5 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold rounded-xl transition-all cursor-pointer">
+                        Déconnecter
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-xl transition-all cursor-pointer">
+                        Connecter Firebase
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALE PARAMÈTRES BOUTIQUE & SÉCURITÉ      -->
+    <!-- ========================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeSettingsModal()" class="absolute inset-0 bg-stone-900/60 backdrop-blur-xs"></div>
+        <div class="relative bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <h4 class="font-serif text-xl font-bold text-stone-900">Paramètres de la Boutique</h4>
+                <button onclick="closeSettingsModal()" class="p-1.5 hover:bg-stone-100 rounded-xl text-stone-500 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveShopSettings(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1">Nom de la boutique</label>
+                    <input type="text" id="setting-shop-name" required class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1">Numéro WhatsApp (avec indicatif pays)</label>
+                    <input type="tel" id="setting-whatsapp" required placeholder="Ex: 2250700000000" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900">
+                    <p class="text-[11px] text-stone-400 mt-1">Sans le signe + ni espaces (ex: 2250701020304 pour la Côte d'Ivoire).</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1">Nouveau mot de passe Vendeur</label>
+                    <input type="text" id="setting-password" required minlength="4" class="w-full px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900">
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="resetDemoProducts()" class="px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl transition-all cursor-pointer">
+                        Restaurer démo
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 bg-stone-900 hover:bg-stone-800 text-white font-semibold text-sm rounded-xl transition-all cursor-pointer">
+                        Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALE CONFIRMATION SUPPRESSION            -->
+    <!-- ========================================== -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeDeleteModal()" class="absolute inset-0 bg-stone-900/50 backdrop-blur-xs"></div>
+        <div class="relative bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg text-stone-900">Retirer cet article ?</h4>
+                <p class="text-sm text-stone-600 mt-1">
+                    Voulez-vous vraiment supprimer <span id="delete-product-title" class="font-semibold text-stone-900"></span> ? Il ne sera plus visible par les clients.
+                </p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-sm rounded-xl transition-all">
+                    Annuler
+                </button>
+                <button id="confirm-delete-btn" class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-all">
+                    Oui, supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pied de page -->
+    <footer class="bg-white border-t border-stone-200 mt-16 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-stone-500">
+            <div class="flex items-center gap-2">
+                <span id="footer-shop-name" class="font-serif font-bold text-stone-900">MA BOUTIQUE</span>
+                <span>— Boutique de vêtements en ligne sécurisée</span>
+            </div>
+            <button onclick="requestAdminAccess()" class="text-xs text-stone-400 hover:text-stone-700 transition-colors cursor-pointer">
+                Administration Vendeur
+            </button>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- PANNEAU LATÉRAL DU PANIER CLIENT           -->
+    <!-- ========================================== -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="toggleCart()" class="absolute inset-0 bg-stone-900/50 backdrop-blur-xs transition-opacity"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col justify-between">
+            <div class="p-6 border-b border-stone-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-stone-900"></i>
+                    <h3 class="font-serif text-xl font-bold text-stone-900">Votre Panier</h3>
+                </div>
+                <button onclick="toggleCart()" class="p-2 hover:bg-stone-100 rounded-xl text-stone-500 transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-4">
+                <!-- Articles du panier -->
+            </div>
+
+            <div class="p-6 border-t border-stone-200 bg-stone-50 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-medium text-stone-600">Total de la sélection</span>
+                    <span id="cart-total" class="text-xl font-bold text-stone-900">0 FCFA</span>
+                </div>
+
+                <div>
+                    <input type="text" id="customer-info" placeholder="Votre nom & quartier de livraison (optionnel)" class="w-full px-3.5 py-2.5 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-stone-900">
+                </div>
+
+                <button onclick="checkoutViaWhatsApp()" id="whatsapp-checkout-btn" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    Commander sur WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALE CONNEXION VENDEUR (MOT DE PASSE)    -->
+    <!-- ========================================== -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeLoginModal()" class="absolute inset-0 bg-stone-900/60 backdrop-blur-xs"></div>
+        <div class="relative bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5">
+            <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                    <i data-lucide="lock" class="w-6 h-6"></i>
+                </div>
+                <button onclick="closeLoginModal()" class="p-2 hover:bg-stone-100 rounded-xl text-stone-400 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div>
+                <h4 class="font-serif text-xl font-bold text-stone-900">Accès Espace Vendeur</h4>
+                <p class="text-xs text-stone-500 mt-1">
+                    Entrez votre mot de passe propriétaire pour ajouter ou retirer des vêtements.
+                </p>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">Mot de passe</label>
+                    <input type="password" id="admin-password-input" required placeholder="••••••••" class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white">
+                    <p class="text-[11px] text-stone-400 mt-1.5">Mot de passe par défaut : <strong class="text-stone-600">admin1234</strong></p>
+                </div>
+                <button type="submit" class="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white font-semibold text-sm rounded-xl transition-all cursor-pointer">
+                    Déverrouiller la gestion
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- LOGIQUE JAVASCRIPT & BASE DE DONNÉES EN LIGNE (FIREBASE) -->
+    <script type="module">
+        import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Catalogue initial de démonstration
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'prod-1',
+                name: 'Ensemble Tailleur Lin Naturel',
+                price: 35000,
+                currency: 'FCFA',
+                category: 'Robes & Ensembles',
+                size: 'M / L',
+                image: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=800&q=80',
+                description: 'Ensemble fluide deux pièces en lin respirant, coupe moderne et élégante.',
+                createdAt: Date.now() - 3600000
+            },
+            {
+                id: 'prod-2',
+                name: 'Chemise Oversize Coton Blanc',
+                price: 18000,
+                currency: 'FCFA',
+                category: 'Hauts & Chemises',
+                size: 'S, M, L',
+                image: 'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=800&q=80',
+                description: 'Coton biologique épais, col classique et poignets boutonnés.',
+                createdAt: Date.now() - 7200000
+            },
+            {
+                id: 'prod-3',
+                name: 'Veste Blazer Structurée Camel',
+                price: 42000,
+                currency: 'FCFA',
+                category: 'Vestes & Manteaux',
+                size: 'M',
+                image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80',
+                description: 'Blazer doublé avec épaulettes légères et boutons dorés.',
+                createdAt: Date.now() - 10800000
+            },
+            {
+                id: 'prod-4',
+                name: 'Pantalon Palazzo Taille Haute',
+                price: 24000,
+                currency: 'FCFA',
+                category: 'Pantalons & Jupes',
+                size: '38 / 40',
+                image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80',
+                description: 'Coupe large et tombé impeccable, idéal pour le bureau ou les sorties.',
+                createdAt: Date.now() - 14400000
+            }
+        ];
+
+        // Configuration par défaut de la boutique
+        let shopSettings = {
+            shopName: 'MA BOUTIQUE',
+            whatsappNumber: '2250700000000',
+            adminPassword: 'admin1234'
+        };
+
+        // État global
+        let products = [];
+        let cart = [];
+        let currentCategory = 'Toutes';
+        let uploadedImageDataUrl = '';
+        let productIdToDelete = null;
+        let isAdminAuthenticated = false;
+        let focusFormAfterLogin = false;
+
+        // Sécurité anti-force brute
+        let failedLoginAttempts = 0;
+        let loginLockoutUntil = 0;
+        const MAX_LOGIN_ATTEMPTS = 5;
+        const LOCKOUT_DURATION_MS = 30000;
+
+        // Variables Base de Données en Ligne (Firebase)
+        let fbApp = null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeProducts = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ma-boutique-mode';
+
+        // Sécurité anti-XSS
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Validation stricte d'URL d'image
+        function sanitizeImageUrl(url) {
+            const fallback = 'https://placehold.co/600x750/e6e1d3/292524?text=Vêtement';
+            if (!url || typeof url !== 'string') return fallback;
+            const trimmed = url.trim();
+            if (trimmed.startsWith('data:image/jpeg;base64,') || trimmed.startsWith('data:image/png;base64,') || trimmed.startsWith('data:image/webp;base64,')) {
+                return trimmed;
+            }
+            try {
+                const parsed = new URL(trimmed);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                    return parsed.href;
+                }
+            } catch (e) {
+                return fallback;
+            }
+            return fallback;
+        }
+
+        function updateSyncStatusBadge(connected, label) {
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-status-text');
+            if (dot && text) {
+                dot.className = connected ? "w-2 h-2 rounded-full bg-emerald-500" : "w-2 h-2 rounded-full bg-amber-500";
+                text.textContent = label;
+            }
+        }
+
+        function parseFirebaseConfigInput(rawText) {
+            if (!rawText || typeof rawText !== 'string') return null;
+            const trimmed = rawText.trim();
+            try {
+                return JSON.parse(trimmed);
+            } catch (e) {
+                const start = trimmed.indexOf('{');
+                const end = trimmed.lastIndexOf('}');
+                if (start === -1 || end === -1 || end <= start) return null;
+                let objStr = trimmed.slice(start, end + 1);
+                objStr = objStr
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*}/g, '}');
+                try {
+                    return JSON.parse(objStr);
+                } catch (err) {
+                    return null;
+                }
+            }
+        }
+
+        function getProductsCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'products');
+        }
+
+        async function connectDatabase(configObj) {
+            if (!configObj || !configObj.apiKey || !configObj.projectId) {
+                updateSyncStatusBadge(false, "Mode Local (Firebase non configuré)");
+                return false;
+            }
+
+            try {
+                if (unsubscribeProducts) {
+                    unsubscribeProducts();
+                    unsubscribeProducts = null;
+                }
+                for (const existing of getApps()) {
+                    await deleteApp(existing);
+                }
+
+                fbApp = initializeApp(configObj);
+                auth = getAuth(fbApp);
+                db = getFirestore(fbApp);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) return false;
+
+                const colRef = getProductsCollectionRef();
+                const initialSnap = await getDocs(colRef);
+
+                if (initialSnap.empty && products.length > 0) {
+                    for (const item of products) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', item.id), item);
+                    }
+                }
+
+                unsubscribeProducts = onSnapshot(colRef, (snapshot) => {
+                    const cloudItems = [];
+                    snapshot.forEach((docSnap) => {
+                        cloudItems.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    cloudItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    products = cloudItems;
+                    saveProducts();
+                    renderAll();
+                }, (error) => {
+                    console.error("Erreur écoute Firestore:", error);
+                    updateSyncStatusBadge(false, "Erreur règles Firestore (Vérifiez le mode test)");
+                });
+
+                updateSyncStatusBadge(true, "Base de données Firebase connectée");
+                return true;
+            } catch (err) {
+                console.warn("Connexion Firebase impossible:", err);
+                db = null;
+                currentUser = null;
+                updateSyncStatusBadge(false, "Erreur connexion Firebase (Vérifiez la config et Auth Anonyme)");
+                return false;
+            }
+        }
+
+        async function initApp() {
+            loadLocalFallback();
+            applyShopBranding();
+            renderAll();
+            lucide.createIcons();
+
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    const envConfig = JSON.parse(__firebase_config);
+                    await connectDatabase(envConfig);
+                    return;
+                } catch (e) {}
+            }
+
+            const savedDbConfig = localStorage.getItem('elegance_firebase_config');
+            if (savedDbConfig) {
+                try {
+                    const parsed = JSON.parse(savedDbConfig);
+                    await connectDatabase(parsed);
+                } catch (e) {}
+            }
+        }
+
+        async function saveProductToCloud(product) {
+            if (!db || !currentUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', product.id), product);
+            } catch (e) {
+                console.error("Erreur sauvegarde Firebase:", e);
+            }
+        }
+
+        async function deleteProductFromCloud(productId) {
+            if (!db || !currentUser) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', productId));
+            } catch (e) {
+                console.error("Erreur suppression Firebase:", e);
+            }
+        }
+
+        // Modale Base de Données Firebase
+        window.openDbModal = function() {
+            if (!isAdminAuthenticated) return requestAdminAccess();
+            const savedRaw = localStorage.getItem('elegance_firebase_config');
+            if (savedRaw) {
+                try {
+                    document.getElementById('firebase-config-input').value = JSON.stringify(JSON.parse(savedRaw), null, 2);
+                } catch (e) {
+                    document.getElementById('firebase-config-input').value = savedRaw;
+                }
+            } else {
+                document.getElementById('firebase-config-input').value = '';
+            }
+            document.getElementById('db-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeDbModal = function() {
+            document.getElementById('db-modal').classList.add('hidden');
+        };
+
+        window.saveDatabaseConfig = async function(event) {
+            event.preventDefault();
+            if (!isAdminAuthenticated) return requestAdminAccess();
+
+            const rawInput = document.getElementById('firebase-config-input').value;
+            const parsedConfig = parseFirebaseConfigInput(rawInput);
+
+            if (!parsedConfig || !parsedConfig.apiKey || !parsedConfig.projectId) {
+                showToast("Format invalide : collez tout le bloc firebaseConfig = { ... }.", "error");
+                return;
+            }
+
+            const ok = await connectDatabase(parsedConfig);
+            if (ok) {
+                localStorage.setItem('elegance_firebase_config', JSON.stringify(parsedConfig));
+                closeDbModal();
+                showToast("Base de données Firebase connectée !", "success");
+            } else {
+                showToast("Connexion refusée : vérifiez Firestore et la connexion Anonyme sur Firebase.", "error");
+            }
+        };
+
+        window.disconnectDatabase = async function() {
+            if (!isAdminAuthenticated) return requestAdminAccess();
+            localStorage.removeItem('elegance_firebase_config');
+            if (unsubscribeProducts) {
+                unsubscribeProducts();
+                unsubscribeProducts = null;
+            }
+            for (const existing of getApps()) {
+                await deleteApp(existing);
+            }
+            fbApp = null;
+            db = null;
+            currentUser = null;
+            updateSyncStatusBadge(false, "Mode Local (Firebase non configuré)");
+            closeDbModal();
+            showToast("Firebase déconnecté (mode local actif).", "info");
+        };
+
+        function loadLocalFallback() {
+            try {
+                const savedProducts = localStorage.getItem('elegance_products');
+                products = savedProducts ? JSON.parse(savedProducts) : [...DEFAULT_PRODUCTS];
+
+                const savedSettings = localStorage.getItem('elegance_settings');
+                if (savedSettings) shopSettings = { ...shopSettings, ...JSON.parse(savedSettings) };
+
+                const savedCart = localStorage.getItem('elegance_cart');
+                if (savedCart) cart = JSON.parse(savedCart);
+            } catch (e) {
+                products = [...DEFAULT_PRODUCTS];
+            }
+        }
+
+        function saveProducts() {
+            try {
+                localStorage.setItem('elegance_products', JSON.stringify(products));
+            } catch (e) {
+                showToast("Image trop lourde pour le cache local.", "error");
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('elegance_cart', JSON.stringify(cart));
+        }
+
+        function applyShopBranding() {
+            const name = shopSettings.shopName || 'MA BOUTIQUE';
+            const safeName = escapeHTML(name);
+            document.title = `${safeName} — Boutique de Mode`;
+            const headerName = document.getElementById('header-shop-name');
+            const headerInitial = document.getElementById('header-shop-initial');
+            const footerName = document.getElementById('footer-shop-name');
+            if (headerName) headerName.textContent = name;
+            if (headerInitial) headerInitial.textContent = name.trim().charAt(0).toUpperCase() || 'M';
+            if (footerName) footerName.textContent = name;
+        }
+
+        // Authentification Vendeur
+        window.requestAdminAccess = function(focusForm = false) {
+            focusFormAfterLogin = focusForm;
+            if (isAdminAuthenticated) {
+                switchTab('admin');
+                if (focusForm) {
+                    setTimeout(() => document.getElementById('product-name')?.focus(), 100);
+                }
+            } else {
+                document.getElementById('admin-password-input').value = '';
+                document.getElementById('login-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+            }
+        };
+
+        window.closeLoginModal = function() {
+            document.getElementById('login-modal').classList.add('hidden');
+        };
+
+        window.handleAdminLogin = function(event) {
+            event.preventDefault();
+            const now = Date.now();
+
+            if (now < loginLockoutUntil) {
+                const secondsLeft = Math.ceil((loginLockoutUntil - now) / 1000);
+                showToast(`Trop de tentatives. Réessayez dans ${secondsLeft}s.`, "error");
+                return;
+            }
+
+            const enteredPwd = document.getElementById('admin-password-input').value;
+            if (enteredPwd === shopSettings.adminPassword) {
+                failedLoginAttempts = 0;
+                loginLockoutUntil = 0;
+                isAdminAuthenticated = true;
+                closeLoginModal();
+                updateLockUI();
+                switchTab('admin');
+                showToast("Espace Vendeur déverrouillé.", "success");
+                if (focusFormAfterLogin) {
+                    setTimeout(() => document.getElementById('product-name')?.focus(), 100);
+                }
+            } else {
+                failedLoginAttempts += 1;
+                document.getElementById('admin-password-input').value = '';
+                document.getElementById('admin-password-input').focus();
+
+                if (failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
+                    loginLockoutUntil = Date.now() + LOCKOUT_DURATION_MS;
+                    failedLoginAttempts = 0;
+                    showToast("5 échecs : accès bloqué 30 secondes.", "error");
+                } else {
+                    const remaining = MAX_LOGIN_ATTEMPTS - failedLoginAttempts;
+                    showToast(`Mot de passe incorrect (${remaining} essai${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''}).`, "error");
+                }
+            }
+        };
+
+        window.logoutAdmin = function() {
+            isAdminAuthenticated = false;
+            updateLockUI();
+            switchTab('shop');
+            showToast("Espace Vendeur verrouillé.", "info");
+        };
+
+        function updateLockUI() {
+            const lockIcon = document.getElementById('admin-lock-icon');
+            if (lockIcon) {
+                lockIcon.setAttribute('data-lucide', isAdminAuthenticated ? 'unlock' : 'lock');
+                lucide.createIcons();
+            }
+        }
+
+        // Paramètres boutique
+        window.openSettingsModal = function() {
+            if (!isAdminAuthenticated) return requestAdminAccess();
+            document.getElementById('setting-shop-name').value = shopSettings.shopName;
+            document.getElementById('setting-whatsapp').value = shopSettings.whatsappNumber;
+            document.getElementById('setting-password').value = shopSettings.adminPassword;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        };
+
+        window.closeSettingsModal = function() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        };
+
+        window.saveShopSettings = async function(event) {
+            event.preventDefault();
+            if (!isAdminAuthenticated) return;
+
+            const newName = document.getElementById('setting-shop-name').value.trim();
+            const newWhatsapp = document.getElementById('setting-whatsapp').value.replace(/[^0-9]/g, '');
+            const newPassword = document.getElementById('setting-password').value.trim();
+
+            if (!newWhatsapp || newPassword.length < 4) {
+                showToast("Vérifiez le numéro WhatsApp et le mot de passe (min 4 caractères).", "error");
+                return;
+            }
+
+            shopSettings = {
+                shopName: newName || 'MA BOUTIQUE',
+                whatsappNumber: newWhatsapp,
+                adminPassword: newPassword
+            };
+
+            localStorage.setItem('elegance_settings', JSON.stringify(shopSettings));
+
+            applyShopBranding();
+            closeSettingsModal();
+            showToast("Paramètres et sécurité mis à jour !", "success");
+        };
+
+        function renderAll() {
+            renderShop();
+            renderAdminList();
+            renderCart();
+            updateBadges();
+            lucide.createIcons();
+        }
+
+        window.switchTab = function(tab) {
+            if (tab === 'admin' && !isAdminAuthenticated) {
+                requestAdminAccess();
+                return;
+            }
+
+            const shopView = document.getElementById('view-shop');
+            const adminView = document.getElementById('view-admin');
+            const navShop = document.getElementById('nav-shop');
+            const navAdmin = document.getElementById('nav-admin');
+            const mNavShop = document.getElementById('mobile-nav-shop');
+            const mNavAdmin = document.getElementById('mobile-nav-admin');
+
+            if (tab === 'shop') {
+                shopView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                
+                navShop.className = "px-5 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-stone-900 shadow-sm flex items-center gap-2 cursor-pointer";
+                navAdmin.className = "px-5 py-2 rounded-xl text-sm font-semibold transition-all text-stone-600 hover:text-stone-900 flex items-center gap-2 cursor-pointer";
+                
+                mNavShop.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-stone-900 text-white flex items-center justify-center gap-2";
+                mNavAdmin.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-stone-200 text-stone-800 flex items-center justify-center gap-2";
+            } else {
+                shopView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                
+                navAdmin.className = "px-5 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-stone-900 shadow-sm flex items-center gap-2 cursor-pointer";
+                navShop.className = "px-5 py-2 rounded-xl text-sm font-semibold transition-all text-stone-600 hover:text-stone-900 flex items-center gap-2 cursor-pointer";
+
+                mNavAdmin.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-stone-900 text-white flex items-center justify-center gap-2";
+                mNavShop.className = "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-stone-200 text-stone-800 flex items-center justify-center gap-2";
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.filterCategory = function(category) {
+            currentCategory = category;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = "cat-btn px-4 py-2 rounded-xl text-sm font-semibold bg-stone-900 text-white whitespace-nowrap transition-all cursor-pointer";
+                } else {
+                    btn.className = "cat-btn px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 whitespace-nowrap transition-all cursor-pointer";
+                }
+            });
+            renderShop();
+        };
+
+        function formatPrice(price, currency) {
+            return Number(price).toLocaleString('fr-FR') + ' ' + escapeHTML(currency);
+        }
+
+        window.renderShop = function() {
+            const grid = document.getElementById('shop-grid');
+            const emptyState = document.getElementById('shop-empty');
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+
+            const filtered = products.filter(p => {
+                const matchesCat = currentCategory === 'Toutes' || p.category === currentCategory;
+                const matchesSearch = (p.name || '').toLowerCase().includes(searchQuery) || 
+                                      (p.description || '').toLowerCase().includes(searchQuery) ||
+                                      (p.size || '').toLowerCase().includes(searchQuery);
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(product => {
+                const safeId = escapeHTML(product.id);
+                const safeName = escapeHTML(product.name);
+                const safeCat = escapeHTML(product.category);
+                const safeSize = escapeHTML(product.size);
+                const safeDesc = escapeHTML(product.description || 'Article en stock, prêt pour livraison.');
+                const safeImg = escapeHTML(sanitizeImageUrl(product.image));
+
+                return `
+                <article class="group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+                    <div>
+                        <div class="relative aspect-[4/5] bg-stone-100 overflow-hidden">
+                            <img 
+                                src="${safeImg}" 
+                                alt="${safeName}" 
+                                onerror="this.onerror=null;this.src='https://placehold.co/600x750/e6e1d3/292524?text=Vêtement';"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            >
+                            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                                <span class="px-3 py-1 bg-white/90 backdrop-blur-xs text-stone-900 text-xs font-semibold rounded-full shadow-xs">
+                                    ${safeCat}
+                                </span>
+                            </div>
+                            <span class="absolute bottom-3 right-3 px-2.5 py-1 bg-stone-900/85 text-white text-xs font-medium rounded-lg">
+                                Taille : ${safeSize}
+                            </span>
+                        </div>
+
+                        <div class="p-5">
+                            <h3 class="font-bold text-stone-900 text-base leading-snug group-hover:text-amber-800 transition-colors">
+                                ${safeName}
+                            </h3>
+                            <p class="text-stone-500 text-xs mt-1.5 line-clamp-2 leading-relaxed">
+                                ${safeDesc}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-stone-100">
+                        <div>
+                            <span class="text-[11px] text-stone-400 block uppercase">Prix</span>
+                            <span class="font-bold text-lg text-stone-900">${formatPrice(product.price, product.currency)}</span>
+                        </div>
+                        <button onclick="addToCart('${safeId}')" class="px-4 py-2.5 bg-stone-900 hover:bg-amber-800 text-white text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer">
+                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                            Ajouter
+                        </button>
+                    </div>
+                </article>
+            `}).join('');
+
+            lucide.createIcons();
+        };
+
+        function renderAdminList() {
+            const listContainer = document.getElementById('admin-product-list');
+            document.getElementById('admin-count-text').textContent = `${products.length} article${products.length > 1 ? 's' : ''}`;
+
+            if (products.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-12 bg-stone-50 rounded-2xl border border-dashed border-stone-300">
+                        <p class="text-stone-500 text-sm">Aucun vêtement en ligne actuellement.</p>
+                        <p class="text-xs text-stone-400 mt-1">Utilisez le formulaire à gauche pour ajouter votre premier article.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = products.map(product => {
+                const safeId = escapeHTML(product.id);
+                const safeName = escapeHTML(product.name);
+                const safeCat = escapeHTML(product.category);
+                const safeSize = escapeHTML(product.size);
+                const safeImg = escapeHTML(sanitizeImageUrl(product.image));
+
+                return `
+                <div class="flex items-center justify-between gap-4 p-3.5 bg-stone-50 hover:bg-stone-100/80 rounded-2xl border border-stone-200/80 transition-all">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <img 
+                            src="${safeImg}" 
+                            alt="${safeName}" 
+                            onerror="this.onerror=null;this.src='https://placehold.co/100x100/e6e1d3/292524?text=Mode';"
+                            class="w-16 h-16 rounded-xl object-cover bg-white border border-stone-200 shrink-0"
+                        >
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Disponible en ligne"></span>
+                                <h4 class="font-bold text-sm text-stone-900 truncate">${safeName}</h4>
+                            </div>
+                            <p class="text-xs text-stone-500 mt-0.5">
+                                ${safeCat} • Taille <strong class="text-stone-700">${safeSize}</strong>
+                            </p>
+                            <p class="text-sm font-bold text-amber-800 mt-0.5">
+                                ${formatPrice(product.price, product.currency)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="openDeleteModal('${safeId}')" class="shrink-0 px-3.5 py-2.5 bg-white hover:bg-red-50 text-red-600 border border-stone-200 hover:border-red-200 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer" title="Supprimer cet article">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Supprimer</span>
+                    </button>
+                </div>
+            `}).join('');
+
+            lucide.createIcons();
+        }
+
+        window.handleFileSelect = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('file-label').textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxWidth = 550;
+                    const scale = Math.min(1, maxWidth / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    uploadedImageDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.handleAddProduct = async function(event) {
+            event.preventDefault();
+            if (!isAdminAuthenticated) return requestAdminAccess();
+
+            const name = document.getElementById('product-name').value.trim();
+            const price = parseFloat(document.getElementById('product-price').value);
+            const currency = document.getElementById('product-currency').value;
+            const category = document.getElementById('product-category').value;
+            const size = document.getElementById('product-size').value.trim();
+            const urlInput = document.getElementById('product-image-url').value.trim();
+            const desc = document.getElementById('product-desc').value.trim();
+
+            if (!name || Number.isNaN(price) || price <= 0 || !Number.isFinite(price)) {
+                showToast("Veuillez saisir un nom et un prix valide.", "error");
+                return;
+            }
+
+            const rawImage = uploadedImageDataUrl || urlInput || ('https://placehold.co/600x750/e6e1d3/292524?text=' + encodeURIComponent(name));
+            const finalImage = sanitizeImageUrl(rawImage);
+
+            const newProduct = {
+                id: 'prod-' + Date.now(),
+                name,
+                price,
+                currency,
+                category,
+                size,
+                image: finalImage,
+                description: desc,
+                createdAt: Date.now()
+            };
+
+            products.unshift(newProduct);
+            saveProducts();
+            await saveProductToCloud(newProduct);
+            renderAll();
+
+            document.getElementById('add-product-form').reset();
+            uploadedImageDataUrl = '';
+            document.getElementById('file-label').textContent = 'Choisir une photo sur mon appareil';
+
+            showToast(`"${name}" a été mis en ligne dans la boutique !`, 'success');
+        };
+
+        window.openDeleteModal = function(id) {
+            if (!isAdminAuthenticated) return requestAdminAccess();
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+
+            productIdToDelete = id;
+            document.getElementById('delete-product-title').textContent = `"${product.name}"`;
+            document.getElementById('delete-modal').classList.remove('hidden');
+
+            document.getElementById('confirm-delete-btn').onclick = () => {
+                deleteProduct(productIdToDelete);
+                closeDeleteModal();
+            };
+        };
+
+        window.closeDeleteModal = function() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            productIdToDelete = null;
+        };
+
+        async function deleteProduct(id) {
+            if (!isAdminAuthenticated) return;
+            const deletedItem = products.find(p => p.id === id);
+            products = products.filter(p => p.id !== id);
+            cart = cart.filter(item => item.id !== id);
+
+            saveProducts();
+            saveCart();
+            await deleteProductFromCloud(id);
+            renderAll();
+
+            if (deletedItem) {
+                showToast(`"${deletedItem.name}" a été retiré de la boutique.`, 'info');
+            }
+        }
+
+        window.resetDemoProducts = async function() {
+            if (!isAdminAuthenticated) return;
+            products = [...DEFAULT_PRODUCTS];
+            saveProducts();
+            for (const item of products) {
+                await saveProductToCloud(item);
+            }
+            renderAll();
+            showToast("Les articles de démonstration ont été restaurés.", "info");
+        };
+
+        // Panier & WhatsApp
+        window.toggleCart = function() {
+            const drawer = document.getElementById('cart-drawer');
+            drawer.classList.toggle('hidden');
+        };
+
+        window.addToCart = function(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                showToast("Cet article est déjà dans votre panier.", "info");
+                toggleCart();
+                return;
+            }
+
+            cart.push({ ...product, qty: 1 });
+            saveCart();
+            renderCart();
+            updateBadges();
+            showToast(`"${product.name}" ajouté au panier !`, "success");
+        };
+
+        window.removeFromCart = function(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            saveCart();
+            renderCart();
+            updateBadges();
+        };
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total');
+            const waBtn = document.getElementById('whatsapp-checkout-btn');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="w-14 h-14 bg-stone-100 rounded-2xl flex items-center justify-center mx-auto mb-3 text-stone-400">
+                            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-stone-600 font-medium text-sm">Votre panier est vide</p>
+                        <p class="text-stone-400 text-xs mt-1">Explorez notre collection pour trouver votre coup de cœur.</p>
+                    </div>
+                `;
+                totalEl.textContent = '0 FCFA';
+                waBtn.disabled = true;
+                lucide.createIcons();
+                return;
+            }
+
+            waBtn.disabled = false;
+            let total = 0;
+            const mainCurrency = cart[0].currency || 'FCFA';
+
+            container.innerHTML = cart.map(item => {
+                total += Number(item.price);
+                const safeId = escapeHTML(item.id);
+                const safeName = escapeHTML(item.name);
+                const safeSize = escapeHTML(item.size);
+                const safeImg = escapeHTML(sanitizeImageUrl(item.image));
+
+                return `
+                    <div class="flex items-center gap-3.5 bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
+                        <img src="${safeImg}" alt="${safeName}" class="w-16 h-16 rounded-xl object-cover bg-white">
+                        <div class="flex-grow min-w-0">
+                            <h4 class="font-bold text-sm text-stone-900 truncate">${safeName}</h4>
+                            <p class="text-xs text-stone-500">Taille : ${safeSize}</p>
+                            <p class="text-sm font-bold text-stone-900 mt-1">${formatPrice(item.price, item.currency)}</p>
+                        </div>
+                        <button onclick="removeFromCart('${safeId}')" class="p-2 text-stone-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer" title="Retirer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            totalEl.textContent = formatPrice(total, mainCurrency);
+            lucide.createIcons();
+        }
+
+        window.checkoutViaWhatsApp = function() {
+            if (cart.length === 0) return;
+
+            const customerInfo = document.getElementById('customer-info').value.trim();
+            const mainCurrency = cart[0].currency || 'FCFA';
+            let total = 0;
+
+            let message = `Bonjour *${shopSettings.shopName}* ! Je souhaite commander les articles suivants :\n\n`;
+            cart.forEach((item, index) => {
+                total += Number(item.price);
+                message += `${index + 1}. *${item.name}* (Taille: ${item.size}) — ${Number(item.price).toLocaleString('fr-FR')} ${item.currency}\n`;
+            });
+
+            message += `\n*Total estimé : ${total.toLocaleString('fr-FR')} ${mainCurrency}*`;
+            if (customerInfo) {
+                message += `\n*Client / Livraison :* ${customerInfo}`;
+            }
+
+            const phone = shopSettings.whatsappNumber.replace(/[^0-9]/g, '');
+            const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+            const newWin = window.open(waUrl, '_blank', 'noopener,noreferrer');
+            if (newWin) {
+                newWin.opener = null;
+            }
+            showToast("Redirection vers WhatsApp pour finaliser la commande...", "success");
+        };
+
+        function updateBadges() {
+            document.getElementById('cart-count').textContent = cart.length;
+            document.getElementById('admin-badge').textContent = products.length;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgColors = {
+                success: 'bg-stone-900 text-white border-stone-700',
+                error: 'bg-red-600 text-white border-red-700',
+                info: 'bg-white text-stone-900 border-stone-200 shadow-lg'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-medium shadow-xl transform transition-all duration-300 translate-y-2 opacity-0 ${bgColors[type] || bgColors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
